@@ -1,0 +1,110 @@
+{
+  "questions": 40,
+  "documents": 299,
+  "report": [
+    {
+      "variant": "bm25",
+      "recall@1": "0.45",
+      "recall@5": "0.75",
+      "mrr": "0.56",
+      "paraphrase": "0.77",
+      "identifier": "1.00",
+      "french": "0.38",
+      "ms/query": 7,
+      "misses": [
+        "How can I run some logging code once the response has already been sent to the visitor?",
+        "My build runs out of RAM, what can I do?",
+        "What is the recommended way to keep secrets from leaking to the browser bundle?",
+        "Which hook tells me the current path in the address bar?",
+        "Stop inline scripts that were not authorised by the server from running",
+        "Comment limiter la taille des fichiers envoyés à une Server Action ?",
+        "Comment afficher une page d'erreur personnalisée quand une ressource n'existe pas ?",
+        "Comment définir un cookie côté serveur ?",
+        "Comment optimiser le chargement des images distantes ?",
+        "Comment protéger une page réservée aux utilisateurs connectés ?"
+      ]
+    },
+    {
+      "variant": "vector",
+      "recall@1": "0.68",
+      "recall@5": "0.90",
+      "mrr": "0.78",
+      "paraphrase": "0.82",
+      "identifier": "1.00",
+      "french": "1.00",
+      "ms/query": 115,
+      "misses": [
+        "My form input should be cleared every time the user moves to another page, unlike with a layout",
+        "What is the recommended way to keep secrets from leaking to the browser bundle?",
+        "Stop inline scripts that were not authorised by the server from running",
+        "Wait for an actual visitor request before generating a random number"
+      ]
+    },
+    {
+      "variant": "hybrid",
+      "recall@1": "0.63",
+      "recall@5": "0.90",
+      "mrr": "0.73",
+      "paraphrase": "0.91",
+      "identifier": "1.00",
+      "french": "0.75",
+      "ms/query": 112,
+      "misses": [
+        "My form input should be cleared every time the user moves to another page, unlike with a layout",
+        "What is the recommended way to keep secrets from leaking to the browser bundle?",
+        "Comment limiter la taille des fichiers envoyés à une Server Action ?",
+        "Comment définir un cookie côté serveur ?"
+      ]
+    },
+    {
+      "variant": "hybrid+rerank(8)",
+      "recall@1": "0.78",
+      "recall@5": "0.93",
+      "mrr": "0.84",
+      "paraphrase": "0.91",
+      "identifier": "1.00",
+      "french": "0.88",
+      "ms/query": 5150,
+      "misses": [
+        "My form input should be cleared every time the user moves to another page, unlike with a layout",
+        "What is the recommended way to keep secrets from leaking to the browser bundle?",
+        "Comment définir un cookie côté serveur ?"
+      ]
+    },
+    {
+      "variant": "hybrid+rerank(12)",
+      "recall@1": "0.82",
+      "recall@5": "0.97",
+      "mrr": "0.89",
+      "paraphrase": "0.95",
+      "identifier": "1.00",
+      "french": "1.00",
+      "ms/query": 7675,
+      "misses": [
+        "What is the recommended way to keep secrets from leaking to the browser bundle?"
+      ]
+    },
+    {
+      "variant": "hybrid+rerank(16)",
+      "recall@1": "0.78",
+      "recall@5": "1.00",
+      "mrr": "0.88",
+      "paraphrase": "1.00",
+      "identifier": "1.00",
+      "french": "1.00",
+      "ms/query": 9321,
+      "misses": []
+    },
+    {
+      "variant": "hybrid+rerank(24)",
+      "recall@1": "0.80",
+      "recall@5": "1.00",
+      "mrr": "0.89",
+      "paraphrase": "1.00",
+      "identifier": "1.00",
+      "french": "1.00",
+      "ms/query": 13879,
+      "misses": []
+    }
+  ]
+}

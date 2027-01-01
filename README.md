@@ -17,9 +17,9 @@
 ---
 
 <p align="center">
-  <a href="docs/demo.mp4"><img src="docs/demo.gif" alt="DocuPilot answers questions in English and French, shows the source of each answer, and refuses a question the documents do not cover" width="860"></a>
+  <a href="docs/demo.gif"><img src="docs/demo.gif" alt="DocuPilot answers questions in English and French, shows the source of each answer, and refuses a question the documents do not cover" width="860"></a>
   <br>
-  <b><a href="docs/demo.mp4">▶ Watch the demo in full quality</a></b> (1 minute, no sound)
+  <b><a href="https://github.com/iiakremii/docupilot/raw/main/docs/demo.mp4">Download the full-quality video</a></b> (1 minute, no sound)
   <br>
   <sub>Recorded on a laptop with the local models. Waiting times are shortened. The travel policy is a fictional document.</sub>
 </p>

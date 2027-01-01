@@ -1,4 +1,20 @@
+<div align="center">
+
 # DocuPilot
+
+**Ask your documents a question. Get an answer with its source, or an honest "not found".**
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Go](https://img.shields.io/badge/Go-MCP_server-00ADD8?logo=go&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-FTS5_and_vectors-003B57?logo=sqlite&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-local_models-000000?logo=ollama&logoColor=white)
+
+[Features](#features) · [Architecture](#architecture) · [Run it](#run-it) · [HTTP API](#http-api) · [Evaluation](#evaluation) · [Design decisions](#design-decisions)
+
+</div>
+
+---
 
 An agentic assistant that answers questions about your documents, cites the passage behind every
 answer, and says so when the documents do not contain the answer. It runs fully locally on a laptop
@@ -6,6 +22,59 @@ with a 4 GB GPU, or with any OpenAI-compatible model.
 
 **Stack:** Next.js 16 and TypeScript, LangGraph, SQLite (FTS5 + vectors), bge-m3 embeddings,
 bge-reranker-v2-m3 cross-encoder, MCP tool server in Go, qwen2.5:3b through Ollama.
+
+## Features
+
+- Reads **PDF, DOCX, Markdown and text** files, up to 20 MB each.
+- Cites the passage behind each answer, with its document, section and page.
+- **Abstains** when the documents do not contain the answer, instead of guessing.
+- Finds answers across languages, for example a French question about an English text.
+- Counts, searches exact text and calculates with real tools rather than with the language model.
+- Keeps conversations, so you can ask follow-up questions.
+- Runs fully on your own machine, or with any OpenAI-compatible provider.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React interface<br/>chat, evidence, library"]
+  end
+  subgraph App["Next.js server"]
+    API["API routes"]
+    AG["LangGraph agent"]
+    RET["Hybrid retrieval"]
+    ING["Ingestion<br/>parse, chunk, embed"]
+  end
+  subgraph Local["Local services"]
+    MCP["Go tool server<br/>MCP, read-only"]
+    OLL["Ollama<br/>qwen2.5:3b and bge-m3"]
+    RR["Cross-encoder<br/>bge-reranker-v2-m3"]
+  end
+  DB[("docupilot.db")]
+  TH[("threads.db")]
+  UI <-->|"HTTP and event stream"| API
+  API --> AG
+  API --> ING
+  AG --> RET
+  AG --> MCP
+  AG --> OLL
+  AG <--> TH
+  RET --> RR
+  RET --> OLL
+  RET --> DB
+  ING --> OLL
+  ING --> DB
+  MCP --> DB
+```
+
+| Layer | Technology | Code |
+|---|---|---|
+| Interface | React 19, Next.js 16 | `src/app/` |
+| Agent | LangGraph state graph | `src/lib/agent.ts` |
+| Retrieval | SQLite FTS5, vectors, reranker | `src/lib/retrieve.ts`, `src/lib/rerank.ts` |
+| Ingestion | unpdf, mammoth, custom chunker | `src/lib/ingest.ts`, `src/lib/parse.ts`, `src/lib/chunk.ts` |
+| Tools | Go, Model Context Protocol | `mcp-server/` |
 
 ## How a question is answered
 
@@ -36,6 +105,57 @@ flowchart LR
 4. **agent** may call the Go tools: `list_documents`, `find_text`, `read_passages`, `calculate`.
 5. **answer** is streamed, and **finish** removes any citation to a source that was not given.
 
+## How a document is stored
+
+```mermaid
+flowchart LR
+  F(["PDF, DOCX, MD, TXT"]) --> P["Parse into blocks<br/>with page and heading"]
+  P --> C["Chunk, up to 1100 characters<br/>150 of overlap"]
+  C --> E["Embed with bge-m3"]
+  E --> T["Save in one transaction"]
+  T --> V[("text, vectors<br/>full-text index")]
+```
+
+A chunk never crosses a heading or a page, so each one has exactly one place to cite.
+
+```mermaid
+erDiagram
+  DOCUMENTS ||--o{ CHUNKS : "is split into"
+  CHUNKS ||--|| CHUNKS_FTS : "is indexed by"
+  DOCUMENTS {
+    int id PK
+    string name UK
+    string sha256
+    int pages
+    string created_at
+  }
+  CHUNKS {
+    int id PK
+    int doc_id FK
+    int ord
+    int page
+    string heading
+    string text
+    blob embedding
+  }
+  CHUNKS_FTS {
+    int rowid FK
+    string heading
+    string text
+  }
+  THREADS {
+    string id PK
+    string title
+    string updated_at
+  }
+  META {
+    string key PK
+    string value
+  }
+```
+
+`META` records the embedding model, because vectors from different models cannot be compared. Changing the model means deleting the `data` folder and ingesting again.
+
 ## Run it
 
 Needs Node 20.9+, Go 1.27+ and [Ollama](https://ollama.com).
@@ -56,6 +176,66 @@ cannot tell relevant from irrelevant passages, so it relies on the model to abst
 
 Settings are in `.env.example`; copy it to `.env`. For a hosted model set `LLM_PROVIDER=openai`,
 `LLM_MODEL`, `LLM_BASE_URL` and `LLM_API_KEY`. `npm run ask -- "question"` asks from the terminal.
+
+### Settings
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LLM_PROVIDER` | `ollama` | `ollama`, or `openai` for any compatible provider |
+| `LLM_MODEL` | `qwen2.5:3b` | Model that plans and writes answers |
+| `LLM_NUM_CTX` | `8192` | Context size for Ollama |
+| `LLM_BASE_URL`, `LLM_API_KEY` | empty | Only for a hosted provider |
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama address |
+| `EMBED_MODEL` | `bge-m3` | Embedding model |
+| `EMBED_ON_GPU` | `0` | `1` puts embeddings on the GPU |
+| `RERANK` | `1` | `0` turns the reranker off |
+| `RERANK_CANDIDATES` | `12` | Passages rescored by the reranker |
+| `TOP_K` | `5` | Passages given to the model |
+| `MIN_SCORE` | `0.01` | Below this, the documents do not answer |
+| `DATA_DIR`, `MODELS_DIR` | `data`, `models` | Where the databases and the reranker live |
+
+## HTTP API
+
+| Method | Route | Purpose |
+|---|---|---|
+| `POST` | `/api/chat` | Ask a question. Body: `threadId`, `message`. Streams events |
+| `GET` | `/api/documents` | List the documents |
+| `POST` | `/api/documents` | Upload a file, in the form field `file` |
+| `DELETE` | `/api/documents/{id}` | Remove a document and its chunks |
+| `GET` | `/api/threads` | List the 50 latest conversations |
+| `GET` | `/api/threads/{id}` | Read a conversation with its sources |
+| `DELETE` | `/api/threads/{id}` | Delete a conversation |
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Interface
+  participant A as /api/chat
+  participant G as Agent
+  U->>W: question
+  W->>A: POST threadId, message
+  A->>G: run the graph
+  loop while answering
+    G-->>A: progress and text
+    A-->>W: event stream
+  end
+  G-->>A: sources, grounded, abstained
+  A-->>W: done
+  W-->>U: answer with citations
+```
+
+## Project structure
+
+```text
+src/app/        Interface and API routes
+src/lib/        Agent, retrieval, ingestion, database, settings
+mcp-server/     Go tool server and its tests
+scripts/        Command line: ingest and ask
+eval/           Labelled questions, evaluation scripts, saved results
+tests/          Unit tests for the agent, retrieval and text handling
+data/           Databases, created at run time, not in Git
+models/         Reranker files, downloaded separately, not in Git
+```
 
 ## Evaluation
 

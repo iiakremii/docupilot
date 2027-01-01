@@ -16,6 +16,14 @@
 
 ---
 
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo.gif" alt="DocuPilot answers questions in English and French, shows the source of each answer, and refuses a question the documents do not cover" width="860"></a>
+  <br>
+  <b><a href="docs/demo.mp4">▶ Watch the demo in full quality</a></b> (1 minute, no sound)
+  <br>
+  <sub>Recorded on a laptop with the local models. Waiting times are shortened. The travel policy is a fictional document.</sub>
+</p>
+
 An agentic assistant that answers questions about your documents, cites the passage behind every
 answer, and says so when the documents do not contain the answer. It runs fully locally on a laptop
 with a 4 GB GPU, or with any OpenAI-compatible model.
